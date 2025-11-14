@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Social Media Content Analyzer</title>
+    <style>
+        body { font-family: Arial; max-width: 800px; margin: 40px auto; }
+        .box { padding: 20px; border: 1px solid #ccc; border-radius: 8px; }
+        .btn { background: #007bff; color: #fff; padding: 10px 16px; border: none; border-radius: 5px; cursor: pointer; }
+        .result { margin-top: 20px; padding: 20px; background: #f7f7f7; }
+    </style>
+</head>
+<body>
+
+<h1>Social Media Content Analyzer</h1>
+
+<div class="box">
+    <input type="file" id="file" />
+    <button class="btn" onclick="upload()">Analyze</button>
+    <p id="status"></p>
+</div>
+
+<div id="result" class="result" style="display:none;"></div>
+
+<script>
+function upload() {
+    let file = document.getElementById("file").files[0];
+    if (!file) {
+        alert("Please choose a file.");
+        return;
+    }
+
+    let form = new FormData();
+    form.append("file", file);
+
+    document.getElementById("status").textContent = "Processing...";
+
+    fetch("/analyze", { method: "POST", body: form })
+        .then(res => res.json())
+        .then(data => {
+            document.getElementById("status").textContent = "";
+            let box = document.getElementById("result");
+            box.style.display = "block";
+
+            if (data.error) {
+                box.innerHTML = "<b>Error:</b> " + data.error;
+                return;
+            }
+
+            let a = data.analysis;
+
+            box.innerHTML = `
+                <h3>Summary</h3>
+                <p><b>Word count:</b> ${a.word_count}</p>
+                <p><b>Sentiment:</b> ${a.sentiment}</p>
+                <p><b>Hashtags:</b> ${a.hashtags.join(", ")}</p>
+                <p><b>Mentions:</b> ${a.mentions.join(", ")}</p>
+
+                <h3>Suggestions</h3>
+                <ul>
+                    ${a.suggestions.map(s => `<li>${s}</li>`).join("")}
+                </ul>
+
+                <h3>Extracted Text</h3>
+                <pre>${data.text}</pre>
+            `;
+        });
+}
+</script>
+
+</body>
+</html>
